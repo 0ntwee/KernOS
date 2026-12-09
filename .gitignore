@@ -1,0 +1,32 @@
+# Buildroot upstream checkout is fetched separately at the pinned revision.
+# Keep the project-owned external tree (br2-external/) under version control.
+/buildroot/
+
+# Build artifacts, including converted VMware disks
+*.img
+*.iso
+*.vmdk
+*.vdi
+*.qcow2
+*.raw
+*.cpio
+*.cpio.gz
+*.ext4
+*.squashfs
+
+# Logs, temporary files, editor state
+*.log
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
