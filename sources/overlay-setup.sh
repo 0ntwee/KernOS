@@ -6,14 +6,14 @@
 set -e
 
 OVERLAY_BASE="/var/overlay"
-MOUNT_POINTS=("/var/log" "/var/lib" "/tmp")
+# Mount points: /var/log, /var/lib, /tmp
 
 echo "[OVERLAY] Инициализация overlayfs..."
 
 # Создаём базовую директорию для overlay
 mkdir -p "$OVERLAY_BASE"
 
-for mp in "${MOUNT_POINTS[@]}"; do
+for mp in /var/log /var/lib /tmp; do
     upper="$OVERLAY_BASE${mp}/upper"
     work="$OVERLAY_BASE${mp}/work"
 
