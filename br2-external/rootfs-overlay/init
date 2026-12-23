@@ -1,0 +1,118 @@
+#!/bin/sh
+
+# KernOS early userspace init
+# SquashFS + temporary OverlayFS
+
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+
+CONSOLE=/dev/console
+
+log() {
+    echo "[KernOS init] $*"
+}
+
+rescue() {
+    log "ОШИБКА: $*"
+    log "Переход в аварийную оболочку."
+    exec /bin/sh
+}
+
+# Перенаправляем вывод на системную консоль.
+exec </dev/console >/dev/console 2>&1
+
+log "Начало загрузки."
+
+# 1. Подготовка виртуальных файловых систем.
+mkdir -p /proc /sys /dev /newroot /lower /overlay
+
+mount -t devtmpfs devtmpfs /dev \
+    || rescue "Не удалось смонтировать devtmpfs"
+
+mount -t proc proc /proc \
+    || rescue "Не удалось смонтировать proc"
+
+mount -t sysfs sysfs /sys \
+    || rescue "Не удалось смонтировать sysfs"
+
+# 2. Временное хранилище для верхнего слоя OverlayFS.
+mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /overlay \
+    || rescue "Не удалось создать tmpfs"
+
+mkdir -p /overlay/upper /overlay/work
+
+# 3. Поиск раздела SquashFS.
+ROOT_DEVICE=""
+
+log "Поиск раздела SquashFS..."
+
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    for device in /dev/sd* /dev/vd* /dev/nvme* /dev/mmcblk*; do
+        [ -b "$device" ] || continue
+
+        if mount -t squashfs -o ro "$device" /lower 2>/dev/null; then
+            ROOT_DEVICE="$device"
+            break 2
+        fi
+    done
+
+    sleep 1
+done
+
+[ -n "$ROOT_DEVICE" ] \
+    || rescue "Раздел SquashFS не найден"
+
+log "SquashFS найден: $ROOT_DEVICE"
+
+# Проверяем наличие штатного init.
+[ -x /lower/sbin/init ] \
+    || rescue "В SquashFS отсутствует /sbin/init"
+
+# 4. Создание объединённого корня.
+log "Создание OverlayFS..."
+
+mount -t overlay overlay \
+    -o lowerdir=/lower,upperdir=/overlay/upper,workdir=/overlay/work \
+    /newroot \
+    || rescue "Не удалось создать OverlayFS"
+
+# 5. Подготовка точек монтирования.
+mkdir -p /newroot/dev
+mkdir -p /newroot/proc
+mkdir -p /newroot/sys
+mkdir -p /newroot/run/overlay
+
+# Отдельная временная файловая система для /run.
+mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /newroot/run \
+    || rescue "Не удалось создать /run"
+
+mkdir -p /newroot/run/overlay
+mkdir -p /newroot/run/lower
+
+# Сохраняем смонтированный SquashFS в новом корне.
+mount -o move /lower /newroot/run/lower \
+    || rescue "Не удалось перенести SquashFS"
+
+# Переносим временный upper/work в новый корень.
+mount -o move /overlay /newroot/run/overlay \
+    || rescue "Не удалось перенести OverlayFS storage"
+
+# Переносим системные точки монтирования.
+mount -o move /dev /newroot/dev \
+    || rescue "Не удалось перенести /dev"
+
+mount -o move /proc /newroot/proc \
+    || rescue "Не удалось перенести /proc"
+
+mount -o move /sys /newroot/sys \
+    || rescue "Не удалось перенести /sys"
+
+log "Корневая файловая система готова."
+log "Переход на KernOS..."
+
+# 6. Передача управления обычной системе.
+log "Проверка нового корня..."
+ls -l /newroot/sbin/init
+
+log "Выполняем switch_root..."
+
+exec switch_root /newroot /sbin/init

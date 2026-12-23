@@ -1,0 +1,76 @@
+
+#!/bin/sh
+# KERN Core services init
+
+DAEMON=/usr/bin/python3
+WORKDIR=/opt/kern
+PIDFILE=/run/kern-core.pid
+LOGDIR=/var/log/kern
+LOGFILE=$LOGDIR/core.log
+
+start() {
+    printf "Starting KERN Core: "
+
+    mkdir -p "$LOGDIR" /var/lib/kern
+
+    if [ -f "$PIDFILE" ] &&
+       start-stop-daemon -K -t -p "$PIDFILE" -q; then
+        echo "already running"
+        return 0
+    fi
+
+    rm -f "$PIDFILE"
+
+    start-stop-daemon -S -b -m \
+        -p "$PIDFILE" \
+        -x "$DAEMON" \
+        -d "$WORKDIR" \
+        -O "$LOGFILE" \
+        -- -m core.kern_orchestrator
+
+    sleep 1
+
+    if [ -f "$PIDFILE" ] &&
+       start-stop-daemon -K -t -p "$PIDFILE" -q; then
+        echo "OK"
+        return 0
+    fi
+
+    rm -f "$PIDFILE"
+    echo "FAILED (see $LOGFILE)"
+    return 1
+}
+
+stop() {
+    printf "Stopping KERN Core: "
+
+    if [ ! -f "$PIDFILE" ]; then
+        echo "not running"
+        return 0
+    fi
+
+    if start-stop-daemon -K -s TERM -p "$PIDFILE" -q; then
+        rm -f "$PIDFILE"
+        echo "OK"
+        return 0
+    fi
+
+    rm -f "$PIDFILE"
+    echo "not running"
+    return 0
+}
+
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    restart|reload)
+        stop
+        start
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|reload}"
+        exit 1
+        ;;
+esac
+
+exit $?

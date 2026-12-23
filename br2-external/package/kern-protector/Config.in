@@ -1,0 +1,4 @@
+config BR2_PACKAGE_KERN_PROTECTOR
+	bool "kern-protector"
+	help
+	  Low-level anti-debug protection.

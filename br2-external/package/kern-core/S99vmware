@@ -1,0 +1,28 @@
+#!/bin/sh
+# Автозапуск open-vm-tools
+
+case "$1" in
+  start)
+    printf "Starting VMware Tools: "
+    if [ -x /usr/bin/vmtoolsd ]; then
+        /usr/bin/vmtoolsd -b
+        echo "OK"
+    else
+        echo "vmtoolsd not found"
+    fi
+    ;;
+  stop)
+    printf "Stopping VMware Tools: "
+    killall vmtoolsd 2>/dev/null
+    echo "OK"
+    ;;
+  restart|reload)
+    "$0" stop
+    "$0" start
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|reload}"
+    exit 1
+esac
+
+exit 0

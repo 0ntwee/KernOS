@@ -1,0 +1,5 @@
+config BR2_PACKAGE_KERN_CORE
+	bool "kern-core"
+	select BR2_PACKAGE_PYTHON3
+	help
+	  KERN core Python services.

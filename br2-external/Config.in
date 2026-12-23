@@ -1,0 +1,2 @@
+source "$BR2_EXTERNAL_KERN_PATH/package/kern-core/Config.in"
+source "$BR2_EXTERNAL_KERN_PATH/package/kern-protector/Config.in"

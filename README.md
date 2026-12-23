@@ -72,7 +72,7 @@ The exact source tree may evolve. The `buildroot/` checkout is treated as a buil
 | Architecture | x86_64 |
 | Kernel | Linux 6.6.164 |
 | Build system | Buildroot 2026.11 development snapshot |
-| Buildroot revision | `gcc30e37559` |
+| Buildroot revision | `cc30e37559` |
 | C library | glibc |
 | Init | BusyBox init |
 | Base filesystem | SquashFS, read-only |

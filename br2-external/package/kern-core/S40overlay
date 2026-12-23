@@ -1,0 +1,36 @@
+#!/bin/sh
+# OverlayFS mount at boot (S40 — до kern-core S50)
+
+OVERLAY_BASE="/var/overlay"
+MOUNT_POINTS="/var/log /var/lib /tmp"
+
+case "$1" in
+  start)
+    printf "Mounting overlayfs: "
+    for mp in $MOUNT_POINTS; do
+        upper="$OVERLAY_BASE${mp}/upper"
+        work="$OVERLAY_BASE${mp}/work"
+        mkdir -p "$upper" "$work"
+        mount -t overlay overlay \
+            -o "lowerdir=$mp,upperdir=$upper,workdir=$work" \
+            "$mp" 2>/dev/null
+    done
+    echo "OK"
+    ;;
+  stop)
+    printf "Unmounting overlayfs: "
+    for mp in $MOUNT_POINTS; do
+        umount "$mp" 2>/dev/null
+    done
+    echo "OK"
+    ;;
+  restart|reload)
+    "$0" stop
+    "$0" start
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|reload}"
+    exit 1
+esac
+
+exit 0
