@@ -1,25 +1,38 @@
-# Changelog
+# Project status and verification ledger
 
-Notable project milestones. This is a manually maintained development log, not a complete commit history.
+Last updated: 2026-12-09
 
-## 2026-12-09 — Interactive VMware prototype
+This file separates demonstrated behavior from planned or unverified behavior.
 
-- Reached a successful interactive login through the VMware graphical console.
-- Enabled framebuffer and DRM support in the persistent kernel fragment:
-  - FB and FB_CORE
-  - SYSFB_SIMPLEFB
-  - DRM_SIMPLEDRM
-  - DRM_FBDEV_EMULATION
-  - FRAMEBUFFER_CONSOLE
-  - DRM_VMWGFX
-- Confirmed the selected kernel symbols remained enabled after Buildroot kernel reconfiguration.
-- Confirmed the KERN Core Flask application starts in the guest.
-- Preserved a known-good VMDK outside the source repository.
+## Confirmed in the development VM
 
-## Earlier milestones
+- UEFI/GRUB boot path works.
+- Linux 6.6.164 starts.
+- Initramfs `/init` runs.
+- SquashFS was found on `/dev/sda2` in the tested VM.
+- OverlayFS root is mounted and `switch_root` succeeds.
+- BusyBox init starts.
+- KERN Core Python application starts and Flask reports listening on `127.0.0.1:8080`.
+- Interactive login through VMware's local console works.
+- The project kernel fragment is applied by Buildroot.
+- Display-related Kconfig symbols were verified as enabled after kernel reconfiguration.
 
-- Established UEFI/GRUB and Linux 6.6.164 boot.
-- Implemented early SquashFS discovery and OverlayFS root creation.
-- Reached BusyBox init using `switch_root`.
-- Integrated Python KERN Core into the Buildroot image.
-- Resolved Python zlib/runtime dependency issues.
+## Configuration selected but runtime details still to verify
+
+- Runtime binding and successful use of `vmwgfx`.
+- Exact framebuffer device and fbcon registration.
+- Repeated boot/reboot stability after the latest GRUB console ordering change.
+- Whether generated EFI and final disk image consistently contain the source GRUB configuration.
+
+## Known limitations
+
+- OverlayFS upper/work are tmpfs-backed and volatile.
+- `/var/lib/kern/missions.db` is therefore not yet guaranteed to persist.
+- Flask development server is not production-ready.
+- VMware Tools previously emitted a command-line parsing warning (`Missing argument for -b`); its impact has not been fully investigated.
+- Full reproducibility from a clean clone has not yet been demonstrated.
+- License choice is pending.
+
+## Update rule
+
+When a behavior is tested, record the test date, image/source revision, and result. Move an item into the confirmed section only after direct verification.
